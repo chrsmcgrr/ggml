@@ -1,0 +1,66 @@
+package(
+    default_visibility = ["//visibility:public"],
+    licenses = ["notice"],  # MIT License
+)
+
+# Core ggml library with GGUF support
+# This is a minimal build focused on GGUF file parsing
+cc_library(
+    name = "ggml",
+    srcs = [
+        "src/ggml.c",
+        "src/ggml.cpp",
+        "src/ggml-alloc.c",
+        "src/ggml-backend.cpp",
+        "src/ggml-backend-reg.cpp",
+        "src/ggml-quants.c",
+        "src/ggml-threading.cpp",
+        "src/gguf.cpp",
+    ],
+    hdrs = glob(["include/*.h"]),
+    # Private headers needed for compilation
+    textual_hdrs = glob([
+        "src/*.h",
+        "src/ggml-cpu/*.h",
+    ]),
+    includes = [
+        "include",
+        "src",
+        "src/ggml-cpu",
+    ],
+    local_defines = [
+        "GGML_VERSION=\\\"0.9.4\\\"",
+        "GGML_COMMIT=\\\"bazel-build\\\"",
+    ],
+    copts = select({
+        "@platforms//os:macos": [
+            "-DGGML_USE_ACCELERATE",
+            "-DACCELERATE_NEW_LAPACK",
+            "-DACCELERATE_LAPACK_ILP64",
+        ],
+        "//conditions:default": [],
+    }) + [
+        "-Wno-unused-function",
+        "-Wno-unused-variable",
+        "-Wno-sign-compare",
+        "-Wno-unused-but-set-variable",
+        "-Wno-deprecated-declarations",
+    ],
+    linkopts = select({
+        "@platforms//os:macos": [
+            "-framework",
+            "Accelerate",
+        ],
+        "@platforms//os:linux": [
+            "-lm",
+            "-lpthread",
+        ],
+        "//conditions:default": [],
+    }),
+)
+
+# Alias for convenience - gguf is part of the main ggml library
+alias(
+    name = "gguf",
+    actual = ":ggml",
+)
